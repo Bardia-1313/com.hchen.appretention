@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- AppRetention is an Xposed module — there is no UI surface. -->
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -12,6 +13,9 @@
         android:usesCleartextTraffic="false"
         tools:targetApi="36">
 
+        <meta-data
+            android:name="xposedmodule"
+            android:value="true" />
         <meta-data
             android:name="xposedscope"
             android:resource="@array/hook_app" />
@@ -24,6 +28,9 @@
         <meta-data
             android:name="xposedminversion"
             android:value="93" />
+        <meta-data
+            android:name="xposedscopeDescription"
+            android:value="@string/scope_description" />
     </application>
 
 </manifest>

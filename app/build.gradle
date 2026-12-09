@@ -4,6 +4,7 @@ plugins {
 
 def apkName = "AppRetention"
 
+// --- Signing config: load keystore from local.properties if present -----------
 Properties signingProperties = new Properties()
 File localPropertiesFile = rootProject.file("local.properties")
 if (localPropertiesFile.exists()) {
@@ -11,13 +12,19 @@ if (localPropertiesFile.exists()) {
 }
 
 def hasReleaseSigning = ["keyStoreFile", "keyStorePassword", "keyAlias", "keyAliasPassword"].every {
-    signingProperties.getProperty(it) != null && !signingProperties.getProperty(it).trim().isEmpty()
+    def v = signingProperties.getProperty(it)
+    return v != null && !v.trim().isEmpty()
 }
 def releaseStoreFile = hasReleaseSigning ? file(signingProperties.getProperty("keyStoreFile")) : null
 hasReleaseSigning = hasReleaseSigning && releaseStoreFile != null && releaseStoreFile.exists()
+if (!hasReleaseSigning) {
+    logger.warn("AppRetention: no usable release keystore in local.properties, release builds will be signed with the DEBUG key.")
+}
 
 android {
     namespace "com.hchen.appretention"
+    // Hook capabilities are resolved at runtime through API 37. No API 37
+    // public symbols are linked, so the established SDK 36 toolchain is kept.
     compileSdk 36
 
     signingConfigs {
@@ -38,8 +45,8 @@ android {
         applicationId "com.hchen.appretention"
         minSdk 29
         targetSdk 36
-        versionCode 2026071801
-        versionName "5.5"
+        versionCode 2026102401
+        versionName "5.6-compat"
         ndk {
             abiFilters "arm64-v8a", "armeabi-v7a"
         }
@@ -49,24 +56,31 @@ android {
     buildTypes {
         release {
             minifyEnabled true
-            shrinkResources false
+            shrinkResources true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
         }
         debug {
             minifyEnabled false
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
             signingConfig signingConfigs.debug
         }
     }
 
+    // Be selective: stripping /META-INF/** breaks ServiceLoader + annotation
+    // processors that ship service descriptors. Strip only what actually
+    // collides (kotlin metadata, signature files, etc.).
     packaging {
         resources {
             excludes += [
-                "/META-INF/**",
-                "/kotlin/**",
+                "/META-INF/*.SF",
+                "/META-INF/*.RSA",
+                "/META-INF/*.DSA",
+                "/META-INF/versions/**/*.kotlin_metadata",
+                "/kotlin/*.kotlin_metadata",
                 "/*.txt",
-                "/*.bin",
-                "/*.json"
+                "/*.bin"
             ]
         }
     }
@@ -81,21 +95,54 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+
     buildFeatures {
         buildConfig true
     }
+
+    // Unit tests run on the plain JVM; Android calls that are not under test
+    // return defaults instead of throwing "not mocked".
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
 }
+
+// HookTool v.2.2.6 ships Java 21 bytecode (class file 65). A daemon running
+// on JDK 17 (Android Studio's jbr-17 overrides org.gradle.java.home) cannot
+// read it, so run javac itself from a JDK 21 installation. The path can be
+// overridden with the appretention.javacHome property (gradle.properties).
+def javacHome = new File(findProperty("appretention.javacHome")
+    ?: "C:/Program Files/Microsoft/jdk-21.0.11.10-hotspot")
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = "UTF-8"
+    options.compilerArgs += ["-Xlint:deprecation", "-Xlint:unchecked"]
+    if (javacHome.isDirectory()) {
+        options.fork = true
+        options.forkOptions.javaHome = javacHome
+    } else if (providers.systemProperty("appretention.javacHome").isPresent()
+        || providers.gradleProperty("appretention.javacHome").isPresent()) {
+        // Only warn when the property was actually set — on Linux/CI machines
+        // the Windows fallback silently not existing is expected behaviour.
+        logger.warn("appretention.javacHome points to a non-existent directory: ${javacHome} — falling back to the current JVM for javac.")
+    }
 }
 
 dependencies {
+    // Xposed runtime — provided by the host (LSPosed / EdXposed).
     compileOnly "de.robv.android.xposed:api:82"
+
+    // Hook framework.
     implementation "com.github.HChenX:HookTool:v.2.2.6"
-    implementation "org.luckypray:dexkit:2.0.3"
+
+    // Annotations used by the AOSP-bridged code.
     implementation "androidx.annotation:annotation:1.9.1"
-    implementation "org.lsposed.hiddenapibypass:hiddenapibypass:6.1"
+
+    // The annotation processor that generates the hook entrance map.
     compileOnly project(":app:collect")
     annotationProcessor project(":app:collect")
+
+    testImplementation "junit:junit:4.13.2"
+    // Hook classes reference the host API; tests need its types on the JVM too.
+    testImplementation "de.robv.android.xposed:api:82"
 }

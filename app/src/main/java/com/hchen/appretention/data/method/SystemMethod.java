@@ -1,7 +1,13 @@
 package com.hchen.appretention.data.method;
-public class SystemMethod {
+
+/**
+ * Method name constants for AOSP system_server classes.
+ */
+public final class SystemMethod {
+    private SystemMethod() {
+    }
+
     public static final String killProcessesWhenImperceptible = "killProcessesWhenImperceptible";
-    public static final String killProcessLocked = "killProcessLocked";
     public static final String killBackgroundProcesses = "killBackgroundProcesses";
     public static final String killAllBackgroundProcesses = "killAllBackgroundProcesses";
     public static final String killAllBackgroundProcessesExcept = "killAllBackgroundProcessesExcept";

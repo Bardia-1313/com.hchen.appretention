@@ -1,6 +1,12 @@
 pluginManagement {
     repositories {
-        google()
+        google {
+            content {
+                includeGroupByRegex "com\\.android.*"
+                includeGroupByRegex "com\\.google.*"
+                includeGroupByRegex "androidx.*"
+            }
+        }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -11,11 +17,20 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven { url "https://api.xposed.info/" }
-        maven { url "https://jitpack.io" }
+        // HookTool (com.github.HChenX:HookTool) is distributed via JitPack.
+        maven { url 'https://jitpack.io' }
+        // Legacy Xposed API is compile-only and is not published to Google Maven.
+        maven {
+            url 'https://api.xposed.info/'
+            content { includeGroup 'de.robv.android.xposed' }
+        }
     }
 }
 
-rootProject.name = "AppRetention-force-stop-only-fix4-verified"
-include ":app"
-include ":app:collect"
+rootProject.name = "AppRetention"
+
+include ':app'
+project(':app').projectDir = file('app')
+
+include ':app:collect'
+project(':app:collect').projectDir = file('app/collect')

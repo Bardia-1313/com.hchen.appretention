@@ -1,5 +1,16 @@
 package com.hchen.appretention.data.field;
-public class SystemField {
+
+/**
+ * Field name constants for AOSP system_server classes.
+ *
+ * <p>Names are kept as plain {@code String} constants so that the HookTool
+ * reflection helpers can resolve them by name without hard-coding
+ * {@link Class} references that would change between SDK levels.</p>
+ */
+public final class SystemField {
+    private SystemField() {
+    }
+
     public static final String mNextNoKillDebugMessageTime = "mNextNoKillDebugMessageTime";
     public static final String mGlobalMaxNumTasks = "mGlobalMaxNumTasks";
     public static final String mMinNumVisibleTasks = "mMinNumVisibleTasks";

@@ -1,5 +1,7 @@
+// Top-level build file. Plugin versions are declared here once and applied
+// by the modules.
 plugins {
-    id "com.android.application" version "8.13.2" apply false
+    id "com.android.application" version "8.13.0" apply false
 }
 
 tasks.register("clean", Delete) {

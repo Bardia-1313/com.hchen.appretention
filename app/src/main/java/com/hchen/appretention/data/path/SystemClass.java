@@ -1,5 +1,16 @@
 package com.hchen.appretention.data.path;
-public class SystemClass {
+
+/**
+ * Fully-qualified class name constants for AOSP system_server classes.
+ *
+ * <p>Centralising these literals prevents {@code findClass("com.android...")}
+ * typos and makes sweeping renames (e.g. when AOSP moves a class between
+ * packages) a one-line change.</p>
+ */
+public final class SystemClass {
+    private SystemClass() {
+    }
+
     public static final String ProcessList = "com.android.server.am.ProcessList";
     public static final String ProcessList$ImperceptibleKillRunner = "com.android.server.am.ProcessList$ImperceptibleKillRunner";
     public static final String PhantomProcessList = "com.android.server.am.PhantomProcessList";

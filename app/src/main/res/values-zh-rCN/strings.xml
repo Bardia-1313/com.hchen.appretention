@@ -1,4 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AppRetention</string>
-    <string name="app_more">加强后台进程留存，拦截系统自动清理。</string>
+    <string name="app_more">按系统能力适配 Android 10-17 的后台与最近任务保活。ROM 兼容性需要真机验证。</string>
+    <string name="scope_description">Android 系统框架，包含三星和小米的框架能力。</string>
 </resources>
